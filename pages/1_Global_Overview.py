@@ -72,7 +72,6 @@ if filtered_df.empty:
     st.stop()
 
 # ── KPI cards ─────────────────────────────────────────────────────────────────
-render_section_header("Key Metrics")
 render_kpi_row(compute_global_kpis(filtered_df))
 render_divider()
 

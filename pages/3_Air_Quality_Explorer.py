@@ -83,7 +83,6 @@ if filtered_df.empty:
     st.stop()
 
 # ── AQI KPI cards ─────────────────────────────────────────────────────────────
-render_section_header("Air Quality Key Metrics")
 render_kpi_row(compute_aqi_kpis(filtered_df))
 render_divider()
 

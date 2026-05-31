@@ -21,7 +21,6 @@ def render_date_filter(df: pd.DataFrame, key_prefix: str = "") -> tuple:
         max_value=max_date,
         key=f"{key_prefix}_date_range",
     )
-    st.caption("Filter data by measurement date range.")
 
     if isinstance(result, (list, tuple)) and len(result) == 2:
         return result[0], result[1]
@@ -39,7 +38,6 @@ def render_country_filter(df: pd.DataFrame, key_prefix: str = "") -> list:
         key=f"{key_prefix}_countries",
         placeholder="All countries",
     )
-    st.caption("Select one or more countries. Leave empty for all countries.")
     return selected
 
 
@@ -62,11 +60,6 @@ def render_city_filter(
         placeholder="All cities",
         max_selections=max_cities,
     )
-    if not selected_countries:
-        st.caption("Select a country first to filter the city list.")
-    else:
-        limit_note = f" Max {max_cities} cities." if max_cities else ""
-        st.caption(f"Select specific cities from the chosen countries.{limit_note} Leave empty for all cities.")
     return selected
 
 
@@ -79,7 +72,6 @@ def render_condition_filter(df: pd.DataFrame, key_prefix: str = "") -> list:
         key=f"{key_prefix}_conditions",
         placeholder="All conditions",
     )
-    st.caption("Weather condition groups: Clear, Cloudy, Rainy, Snowy, etc.")
     return selected
 
 
@@ -94,7 +86,6 @@ def render_aqi_category_filter(df: pd.DataFrame, key_prefix: str = "") -> list:
         key=f"{key_prefix}_aqi_cats",
         placeholder="All categories",
     )
-    st.caption("US EPA air quality categories: Good → Hazardous.")
     return selected
 
 
@@ -115,7 +106,6 @@ def render_metric_selector(
     idx = labels.index(selected_label)
     metric = available_metrics[idx]
     desc = METRIC_DESCRIPTIONS.get(metric, "")
-    st.caption(f"ℹ️ {desc}" if desc else "Metric shown in the visualizations.")
     return metric
 
 
@@ -130,7 +120,6 @@ def render_pollutant_selector(key_prefix: str = "") -> str:
         options=list(options.keys()),
         key=f"{key_prefix}_pollutant",
     )
-    st.caption("Pollutant shown on the Y-axis of the scatter plot.")
     return options[label]
 
 
@@ -140,7 +129,6 @@ def render_quality_flag_filter(key_prefix: str = "") -> bool:
         value=False,
         key=f"{key_prefix}_quality_flag",
     )
-    st.caption("Show only records with anomalies or data quality flags.")
     return result
 
 
