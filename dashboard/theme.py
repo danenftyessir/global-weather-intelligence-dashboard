@@ -136,6 +136,24 @@ def inject_global_css() -> None:
             font-family: 'Inter', sans-serif;
         }
 
+        /* Sticky header label */
+        [data-testid="stHeader"] {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        [data-testid="stHeader"]::before {
+            content: "Global Weather Intelligence Dashboard";
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            font-weight: 400;
+            color: #6B7280;
+            font-family: 'Inter', sans-serif;
+            white-space: nowrap;
+        }
+
         /* Hide sidebar entirely */
         [data-testid="stSidebar"],
         [data-testid="stSidebarNav"],
@@ -143,42 +161,67 @@ def inject_global_css() -> None:
             display: none !important;
         }
 
-        /* Top navigation bar — no container styling, shadow on each button */
-        .topnav-bar {
-            background: transparent;
-            padding: 0;
-            margin-bottom: 8px;
+        /* Page title dropdown navigation */
+        .page-nav-dropdown {
+            display: inline-block;
+            position: relative;
+            margin-bottom: 24px;
+            margin-left: -4px;
         }
-        [data-testid="stPageLink"] a {
-            display: flex;
+        .page-nav-title {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 16px 10px;
-            border-radius: 12px;
-            font-size: 24px;
-            font-weight: 600;
-            color: #4B5563;
-            text-decoration: none !important;
-            border: 1.5px solid #D1D5DB;
-            background: #FFFFFF;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05);
-            transition: all 0.18s ease;
-            letter-spacing: 0.1px;
-        }
-        [data-testid="stPageLink"] a:hover {
-            background: #F8FAFC;
-            border-color: #94A3B8;
+            gap: 10px;
+            font-size: 36px;
+            font-weight: 700;
             color: #111827;
-            box-shadow: 0 6px 16px rgba(0,0,0,0.11), 0 2px 6px rgba(0,0,0,0.07);
-            transform: translateY(-2px);
+            letter-spacing: -0.5px;
+            cursor: pointer;
+            list-style: none;
+            padding: 6px 12px 6px 0;
+            background: transparent;
+            user-select: none;
+            border-radius: 10px;
+            transition: box-shadow 0.18s ease;
         }
-        [data-testid="stPageLink"] a[aria-current="page"] {
-            background: #1E293B;
-            color: #FFFFFF !important;
-            border-color: #1E293B;
-            box-shadow: 0 6px 20px rgba(30,41,59,0.30), 0 2px 8px rgba(30,41,59,0.15);
-            transform: translateY(-2px);
+        .page-nav-title::-webkit-details-marker { display: none; }
+        .page-nav-title::marker { display: none; }
+        .page-nav-title:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .page-nav-arrow {
+            font-size: 28px;
+            color: #9CA3AF;
+            transition: transform 0.18s ease;
+            line-height: 1;
+        }
+        .page-nav-dropdown[open] .page-nav-arrow {
+            transform: rotate(180deg);
+        }
+        .page-nav-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.07);
+            overflow: hidden;
+            z-index: 999;
+            min-width: 220px;
+        }
+        .page-nav-item {
+            display: block;
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #374151;
+            text-decoration: none !important;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+        .page-nav-item:hover {
+            background: #F1F5F9;
+            color: #111827;
         }
 
         .kpi-card {
