@@ -78,6 +78,22 @@ METRIC_LABELS = {
     "gust_kph": "Gust Speed (km/h)",
 }
 
+METRIC_DESCRIPTIONS = {
+    "temperature_celsius": "Average air temperature (°C). Positive = warm/hot, negative = cold/freezing.",
+    "humidity": "Relative air humidity (%). 0% = very dry, 100% = fully saturated.",
+    "precip_mm": "Precipitation (mm). Total water accumulated on the surface per period.",
+    "wind_kph": "Average wind speed (km/h). Strong wind > 50 km/h.",
+    "uv_index": "UV Index: 0–2 low, 3–5 moderate, 6–7 high, 8–10 very high, ≥11 extreme.",
+    "comfort_score": "Comfort score (0–1). Composite of temperature, humidity, UV, rain, and AQI.",
+    "air_quality_PM2.5": "PM2.5: fine particles ⌀ < 2.5 µm. Harmful to lungs if > 12 µg/m³.",
+    "air_quality_PM10": "PM10: coarse particles ⌀ < 10 µm. Affects upper respiratory tract.",
+    "air_quality_us-epa-index": "US EPA AQI: 1=Good, 2=Moderate, 3=Unhealthy (sensitive), 4=Unhealthy, 5=Very Unhealthy, 6=Hazardous.",
+    "pressure_mb": "Atmospheric pressure (millibars). Sea-level average = 1013.25 mb.",
+    "feels_like_celsius": "Apparent temperature (°C). Accounts for wind chill and humidity effects.",
+    "visibility_km": "Visibility (km). Low = fog/smoke, high = clear air.",
+    "gust_kph": "Peak instantaneous wind gust speed (km/h).",
+}
+
 # ── Color scale per metric (for maps) ────────────────────────────────────────
 METRIC_COLORSCALES = {
     "temperature_celsius": "RdYlBu_r",
@@ -120,6 +136,51 @@ def inject_global_css() -> None:
             font-family: 'Inter', sans-serif;
         }
 
+        /* Hide sidebar entirely */
+        [data-testid="stSidebar"],
+        [data-testid="stSidebarNav"],
+        [data-testid="collapsedControl"] {
+            display: none !important;
+        }
+
+        /* Top navigation bar — no container styling, shadow on each button */
+        .topnav-bar {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 8px;
+        }
+        [data-testid="stPageLink"] a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px 10px;
+            border-radius: 12px;
+            font-size: 24px;
+            font-weight: 600;
+            color: #4B5563;
+            text-decoration: none !important;
+            border: 1.5px solid #D1D5DB;
+            background: #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.18s ease;
+            letter-spacing: 0.1px;
+        }
+        [data-testid="stPageLink"] a:hover {
+            background: #F8FAFC;
+            border-color: #94A3B8;
+            color: #111827;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.11), 0 2px 6px rgba(0,0,0,0.07);
+            transform: translateY(-2px);
+        }
+        [data-testid="stPageLink"] a[aria-current="page"] {
+            background: #1E293B;
+            color: #FFFFFF !important;
+            border-color: #1E293B;
+            box-shadow: 0 6px 20px rgba(30,41,59,0.30), 0 2px 8px rgba(30,41,59,0.15);
+            transform: translateY(-2px);
+        }
+
         .kpi-card {
             background: #FFFFFF;
             border: 1px solid #E5E7EB;
@@ -127,17 +188,28 @@ def inject_global_css() -> None:
             padding: 16px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.06);
             box-sizing: border-box;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
 
-        /* Equal-height KPI cards — only targets rows that contain .kpi-card */
+        /* Equal-height KPI cards */
         [data-testid="stHorizontalBlock"]:has(.kpi-card) {
             align-items: stretch;
         }
         [data-testid="stHorizontalBlock"]:has(.kpi-card)
-            > [data-testid="stColumn"] > div {
+            > [data-testid="stColumn"] {
             display: flex;
             flex-direction: column;
-            height: 100%;
+        }
+        [data-testid="stHorizontalBlock"]:has(.kpi-card)
+            > [data-testid="stColumn"] > div,
+        [data-testid="stHorizontalBlock"]:has(.kpi-card)
+            > [data-testid="stColumn"] > div > div {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
         }
         [data-testid="stHorizontalBlock"]:has(.kpi-card)
             [data-testid="stMarkdownContainer"] {
@@ -175,7 +247,38 @@ def inject_global_css() -> None:
             border: 1px solid #E5E7EB;
             border-radius: 12px;
             padding: 16px;
-            height: 100%;
+            min-height: 110px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Equal-height insight cards */
+        [data-testid="stHorizontalBlock"]:has(.insight-card) {
+            align-items: stretch;
+        }
+        [data-testid="stHorizontalBlock"]:has(.insight-card)
+            > [data-testid="stColumn"] {
+            display: flex;
+            flex-direction: column;
+        }
+        [data-testid="stHorizontalBlock"]:has(.insight-card)
+            > [data-testid="stColumn"] > div,
+        [data-testid="stHorizontalBlock"]:has(.insight-card)
+            > [data-testid="stColumn"] > div > div {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        [data-testid="stHorizontalBlock"]:has(.insight-card)
+            [data-testid="stMarkdownContainer"] {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        [data-testid="stHorizontalBlock"]:has(.insight-card) .insight-card {
+            flex: 1;
         }
 
         .insight-category {

@@ -2,15 +2,11 @@ import streamlit as st
 from src.io.readers import load_dashboard_data
 from dashboard.theme import inject_global_css
 from dashboard.layout import render_page_header, render_section_header, render_divider, render_empty_state
-from dashboard.sidebar import render_sidebar_info
 from dashboard.filters import (
     render_date_filter, render_country_filter, render_city_filter,
-    render_condition_filter, render_aqi_category_filter,
-    render_quality_flag_filter, apply_dashboard_filters,
+    render_condition_filter, render_aqi_category_filter, apply_dashboard_filters,
 )
-from dashboard.cards import render_kpi_row, compute_quality_kpis
 from dashboard.tables import render_data_table, DEFAULT_TABLE_COLUMNS
-from dashboard.anomaly_panel import render_anomaly_panel
 from dashboard.downloads import render_download_buttons
 
 inject_global_css()
@@ -23,7 +19,6 @@ def get_data():
 
 df_full = get_data()
 
-render_sidebar_info(df_full)
 
 render_page_header(
     "Data Explorer",
@@ -31,7 +26,7 @@ render_page_header(
 )
 
 # ── Filter strip ──────────────────────────────────────────────────────────────
-fc1, fc2, fc3, fc4, fc5, fc6 = st.columns([2, 2, 2, 2, 2, 1])
+fc1, fc2, fc3, fc4, fc5 = st.columns([2, 2, 2, 2, 2])
 with fc1:
     start_date, end_date = render_date_filter(df_full, key_prefix="p4")
 with fc2:
@@ -42,8 +37,7 @@ with fc4:
     selected_conditions = render_condition_filter(df_full, key_prefix="p4")
 with fc5:
     selected_aqi = render_aqi_category_filter(df_full, key_prefix="p4")
-with fc6:
-    quality_flag_only = render_quality_flag_filter(key_prefix="p4")
+quality_flag_only = False
 
 # ── Apply filters ─────────────────────────────────────────────────────────────
 filters = {
@@ -61,11 +55,6 @@ if filtered_df.empty:
     render_empty_state()
     st.stop()
 
-# ── Quality summary cards ─────────────────────────────────────────────────────
-render_section_header("Data Quality Summary")
-render_kpi_row(compute_quality_kpis(filtered_df))
-render_divider()
-
 # ── Data table with column selector ──────────────────────────────────────────
 render_section_header("Filtered Data Table")
 
@@ -79,11 +68,6 @@ selected_columns = st.multiselect(
 )
 
 render_data_table(filtered_df, columns=selected_columns or default_cols, max_rows=1000)
-render_divider()
-
-# ── Anomaly panel ─────────────────────────────────────────────────────────────
-render_section_header("Anomaly & Quality Flag Analysis")
-render_anomaly_panel(filtered_df)
 render_divider()
 
 # ── Download section ──────────────────────────────────────────────────────────

@@ -3,7 +3,6 @@ from src.io.readers import load_dashboard_data
 from src.analytics.rankings import get_top_polluted_cities
 from dashboard.theme import inject_global_css, AQI_COLORS, AQI_ORDER
 from dashboard.layout import render_page_header, render_section_header, render_divider, render_empty_state
-from dashboard.sidebar import render_sidebar_info
 from dashboard.filters import (
     render_date_filter, render_country_filter, render_city_filter,
     render_aqi_category_filter, apply_dashboard_filters,
@@ -44,7 +43,6 @@ def get_data():
 
 df_full = get_data()
 
-render_sidebar_info(df_full)
 
 render_page_header(
     "Air Quality Explorer",

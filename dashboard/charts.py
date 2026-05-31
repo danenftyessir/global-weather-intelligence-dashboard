@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -130,16 +131,32 @@ def plot_monthly_heatmap(
     top_cities = city_counts.head(30).index.tolist()
     monthly = monthly[monthly["location_name"].isin(top_cities)]
 
-    monthly["month_short"] = monthly["month"].map(_MONTH_MAP)
+    # Build chronological period labels respecting the actual date range
+    has_year = "year" in monthly.columns
+    if has_year:
+        monthly["period_label"] = (
+            monthly["month"].map(_MONTH_MAP).fillna(monthly["month"].astype(str))
+            + " " + monthly["year"].astype(int).astype(str)
+        )
+        sort_cols = ["year", "month"]
+    else:
+        monthly["period_label"] = monthly["month"].map(_MONTH_MAP).fillna(monthly["month"].astype(str))
+        sort_cols = ["month"]
+
+    period_order = (
+        monthly[sort_cols + ["period_label"]]
+        .drop_duplicates()
+        .sort_values(sort_cols)["period_label"]
+        .tolist()
+    )
+
     pivot = (
-        monthly.groupby(["location_name", "month"])[avg_col]
+        monthly.groupby(["location_name", "period_label"])[avg_col]
         .mean()
         .reset_index()
     )
-    pivot_table = pivot.pivot(index="location_name", columns="month", values=avg_col)
-    pivot_table = pivot_table.reindex(columns=sorted(pivot_table.columns))
-    pivot_table.columns = [_MONTH_MAP.get(c, str(c)) for c in pivot_table.columns]
-    ordered_cols = [m for m in _MONTH_ORDER if m in pivot_table.columns]
+    pivot_table = pivot.pivot(index="location_name", columns="period_label", values=avg_col)
+    ordered_cols = [c for c in period_order if c in pivot_table.columns]
     pivot_table = pivot_table[ordered_cols]
 
     colorscale = get_metric_colorscale(metric)
@@ -152,17 +169,21 @@ def plot_monthly_heatmap(
             y=pivot_table.index.tolist(),
             colorscale=colorscale,
             hoverongaps=False,
-            hovertemplate="<b>%{y}</b><br>Month: %{x}<br>" + metric_label + ": %{z:.2f}<extra></extra>",
+            hovertemplate="<b>%{y}</b><br>Period: %{x}<br>" + metric_label + ": %{z:.2f}<extra></extra>",
             colorbar=dict(title=metric_label, thickness=14),
         )
     )
+    tick_size = max(8, min(11, int(300 / max(len(pivot_table), 1))))
+    x_tick_size = max(7, min(10, int(600 / max(len(ordered_cols), 1))))
     fig.update_layout(
         title=f"Monthly {metric_label} by City",
-        xaxis_title="Month",
+        xaxis_title="Period",
         yaxis_title=None,
         height=max(350, len(pivot_table) * 20 + 100),
-        margin=dict(l=0, r=0, t=40, b=0),
+        margin=dict(l=0, r=0, t=40, b=60),
     )
+    fig.update_xaxes(tickangle=-45, tickfont=dict(size=x_tick_size))
+    fig.update_yaxes(tickfont=dict(size=tick_size))
     apply_chart_theme(fig)
     return fig
 
@@ -254,8 +275,27 @@ def plot_scatter_weather_vs_aqi(
     )
     apply_chart_theme(fig)
 
-    if sampled:
-        pass  # caller adds st.caption
+    # OLS trendline via numpy (no statsmodels dependency)
+    x_vals = scatter_df[x_col].values
+    y_vals = scatter_df[y_col].values
+    mask = np.isfinite(x_vals) & np.isfinite(y_vals)
+    if mask.sum() >= 3:
+        coeffs = np.polyfit(x_vals[mask], y_vals[mask], 1)
+        x_line = np.linspace(x_vals[mask].min(), x_vals[mask].max(), 300)
+        y_line = np.polyval(coeffs, x_line)
+        slope_sign = "↑" if coeffs[0] > 0 else "↓"
+        fig.add_trace(go.Scatter(
+            x=x_line,
+            y=y_line,
+            mode="lines",
+            name=f"Trendline OLS ({slope_sign} slope: {coeffs[0]:.4f})",
+            line=dict(color="#1E293B", width=2.5, dash="dash"),
+            hovertemplate=(
+                f"<b>Trendline OLS</b><br>"
+                f"Slope: {coeffs[0]:.4f}<br>"
+                f"Intercept: {coeffs[1]:.4f}<extra></extra>"
+            ),
+        ))
 
     return fig, sampled
 
@@ -266,35 +306,139 @@ def plot_hemisphere_comparison(
 ) -> go.Figure | None:
     if df.empty or metric not in df.columns or "hemisphere" not in df.columns:
         return None
-
-    hemi_agg = (
-        df.groupby("hemisphere")[metric]
-        .mean()
-        .reset_index()
-        .rename(columns={metric: f"avg_{metric}"})
-    )
-    if hemi_agg.empty:
+    if "year" not in df.columns or "month" not in df.columns:
         return None
 
-    metric_label = get_metric_label(metric)
-    color = get_metric_color(metric)
+    agg = (
+        df.groupby(["hemisphere", "year", "month"])[metric]
+        .mean()
+        .reset_index()
+    )
+    if agg.empty:
+        return None
 
-    fig = px.bar(
-        hemi_agg,
-        x="hemisphere",
-        y=f"avg_{metric}",
-        title=f"Avg {metric_label}: Northern vs Southern Hemisphere",
-        labels={"hemisphere": "Hemisphere", f"avg_{metric}": f"Avg {metric_label}"},
-        color_discrete_sequence=[color],
+    agg["period_label"] = (
+        agg["month"].map(_MONTH_MAP).fillna(agg["month"].astype(str))
+        + " " + agg["year"].astype(int).astype(str)
     )
-    fig.update_traces(
-        hovertemplate="<b>%{x}</b><br>" + metric_label + ": %{y:.2f}<extra></extra>"
+    period_order = (
+        agg[["year", "month", "period_label"]]
+        .drop_duplicates()
+        .sort_values(["year", "month"])["period_label"]
+        .tolist()
     )
+    agg["period_label"] = pd.Categorical(agg["period_label"], categories=period_order, ordered=True)
+    agg = agg.sort_values(["hemisphere", "period_label"])
+
+    metric_label = get_metric_label(metric)
+    hemi_colors = {"Northern": "#F59E0B", "Southern": "#06B6D4"}
+
+    fig = go.Figure()
+    for hemi in sorted(agg["hemisphere"].dropna().unique()):
+        hdf = agg[agg["hemisphere"] == hemi]
+        color = hemi_colors.get(hemi, PRIMARY_ACCENT)
+        fig.add_trace(go.Scatter(
+            x=hdf["period_label"].tolist(),
+            y=hdf[metric].tolist(),
+            mode="lines+markers",
+            name=f"{hemi} Hemisphere",
+            line=dict(color=color, width=2.5, shape="spline"),
+            marker=dict(size=4),
+            hovertemplate=f"<b>{hemi}</b><br>%{{x}}<br>{metric_label}: %{{y:.2f}}<extra></extra>",
+        ))
+
     fig.update_layout(
-        showlegend=False,
-        margin=dict(l=0, r=0, t=40, b=0),
+        title=f"Monthly {metric_label} Trend by Hemisphere",
+        xaxis_title="Period",
+        yaxis_title=metric_label,
+        height=420,
+        margin=dict(l=0, r=0, t=40, b=70),
+        legend=dict(orientation="h", y=1.08, x=0),
     )
+    fig.update_xaxes(tickangle=-45)
     apply_chart_theme(fig)
+    return fig
+
+
+def plot_yoy_seasonal(
+    df: pd.DataFrame,
+    metric: str,
+) -> go.Figure | None:
+    if df.empty or metric not in df.columns:
+        return None
+    if "year" not in df.columns or "month" not in df.columns:
+        return None
+
+    agg = df.groupby(["year", "month"])[metric].mean().reset_index()
+    if agg.empty:
+        return None
+
+    agg["month_label"] = agg["month"].map(_MONTH_MAP)
+    agg = agg.sort_values(["year", "month"])
+
+    metric_label = get_metric_label(metric)
+    years = sorted(agg["year"].dropna().unique())
+
+    palette = [
+        "#2563EB", "#F59E0B", "#10B981", "#EF4444",
+        "#8B5CF6", "#06B6D4", "#F97316", "#EC4899",
+    ]
+
+    def _hex_rgba(hex_color: str, alpha: float = 0.12) -> str:
+        h = hex_color.lstrip("#")
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        return f"rgba({r},{g},{b},{alpha})"
+
+    fig = go.Figure()
+    for i, year in enumerate(years):
+        ydf = agg[agg["year"] == year].sort_values("month")
+        months = ydf["month_label"].tolist()
+        values = ydf[metric].tolist()
+        if not months:
+            continue
+        # Close the polygon loop
+        months_closed = months + [months[0]]
+        values_closed = values + [values[0]]
+        color = palette[i % len(palette)]
+        fig.add_trace(go.Scatterpolar(
+            r=values_closed,
+            theta=months_closed,
+            mode="lines+markers",
+            name=str(int(year)),
+            line=dict(color=color, width=2.5),
+            marker=dict(size=5),
+            fill="toself",
+            fillcolor=_hex_rgba(color, 0.10),
+            hovertemplate=f"<b>{int(year)}</b><br>%{{theta}}<br>{metric_label}: %{{r:.2f}}<extra></extra>",
+        ))
+
+    fig.update_layout(
+        polar=dict(
+            radialaxis=dict(
+                visible=True,
+                showticklabels=True,
+                tickfont=dict(size=9, color="#6B7280"),
+                gridcolor="#F3F4F6",
+                linecolor="#E5E7EB",
+            ),
+            angularaxis=dict(
+                direction="clockwise",
+                rotation=90,
+                categoryorder="array",
+                categoryarray=_MONTH_ORDER,
+                tickfont=dict(size=11, color="#374151"),
+                gridcolor="#F3F4F6",
+                linecolor="#E5E7EB",
+            ),
+            bgcolor="#FFFFFF",
+        ),
+        title=f"Year-over-Year Seasonal Pattern: {metric_label}",
+        height=480,
+        margin=dict(l=40, r=40, t=60, b=40),
+        legend=dict(orientation="h", y=-0.08, x=0.5, xanchor="center", title="Year"),
+        paper_bgcolor="#FFFFFF",
+        font=dict(family="Inter, sans-serif", color="#111827"),
+    )
     return fig
 
 
